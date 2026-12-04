@@ -1,286 +1,179 @@
-const products = async () => {
-  await fetch("assets/data.json")
-    .then((response) => response.json())
-    .then((products) => {
-      renderProducts(products);
-    })
-    .catch((error) => {
-      console.error("Failed to load products:", error);
-    });
-};
-products();
+const productGrid = document.querySelector(".product-grid");
+const loadError = document.querySelector(".load-error");
+const cartCount = document.querySelector(".cart-count");
+const emptyCart = document.querySelector(".empty-cart");
+const cartContent = document.querySelector(".cart-content");
+const cartItems = document.querySelector(".cart-items");
+const cartTotal = document.querySelector(".cart-total");
+const confirmationDialog = document.querySelector(".confirmation-dialog");
+const confirmationItems = document.querySelector(".confirmation-items");
+const confirmationTotal = document.querySelector(".confirmation-total");
+const confirmOrderButton = document.querySelector(".confirm-order");
+const startNewOrderButton = document.querySelector(".start-new-order");
 
-const allProductListContainer = document.querySelector(".allProductList");
-
-function renderProducts(products) {
-  products.forEach((product, i) => {
-    allProductListContainer.innerHTML += `
-      <div class="productList" data-key=${i}>
-        <div class="img">
-          <img src=${product.image.desktop} alt="">
-          <button class="normalButton">Add Cart <img src="assets/images/icon-add-to-cart.svg" alt=""></button>
-          <button class="hoverButton"><p class="minusBtn"><i class="fa-solid fa-minus"></i></p> <p class="count" data-key=${i}>0</p> <p class="plusBtn"><i class="fa-solid fa-plus"></i></p></button>
-        </div>
-        <div class="productDetails">
-          <p class="category">${product.category}</p>
-          <h3 class="productName">${product.name}</h3>
-          <p class="productPrice">$ ${product.price}</p>
-        </div>
-      </div>
-    `;
-  });
-
-  setCartFunctionality();
-}
-
+let products = [];
 let cartProducts = [];
 
-function setCartFunctionality() {
-  const cartButtonAll = document.querySelectorAll(".normalButton");
-  const hoverButtonAll = document.querySelectorAll(".hoverButton");
-  const plusBtnAll = document.querySelectorAll(".plusBtn");
-  const minusBtnAll = document.querySelectorAll(".minusBtn");
-
-  plusBtnAll.forEach((btn) => {
-    btn.addEventListener("click", cartCount);
-  });
-
-  minusBtnAll.forEach((btn) => {
-    btn.addEventListener("click", cartCount);
-  });
-
-  cartButtonAll.forEach((btn, i) => {
-    btn.addEventListener("mouseenter", () => {
-      hoverButtonAll.forEach((hoverBtn, index) => {
-        if (i == index) {
-          hoverBtn.style.display = "flex";
-        }
-      });
-    });
-  });
-
-  hoverButtonAll.forEach((btn) => {
-    btn.addEventListener("mouseenter", () => {
-      btn.style.display = "flex";
-    });
-  });
-
-  hoverButtonAll.forEach((btn, i) => {
-    btn.addEventListener("mouseleave", (e) => {
-      const clickedProduct = e.target.closest(".productList");
-      const countEle = clickedProduct.querySelector(".count");
-      if (countEle.textContent > 0) {
-        btn.classList.add("active");
-        cartButtonAll.forEach((cartBtn, index) => {
-          if (i == index) {
-            cartBtn.style.display = "none";
-          }
-        });
-      } else {
-        btn.style.display = "none";
-        cartButtonAll.forEach((cartBtn, index) => {
-          if (i == index) {
-            cartBtn.style.display = "flex";
-          }
-        });
-        btn.classList.remove("active");
-      }
-    });
-  });
+function formatPrice(price) {
+  return `$${price.toFixed(2)}`;
 }
 
-function cartCount(e) {
-  const isPlusBtn = e.target.className;
-  const clickedProduct = e.target.closest(".productList");
-  const countEle = clickedProduct.querySelector(".count");
-
-  if (isPlusBtn == "fa-solid fa-plus") {
-    let count = Number(countEle.textContent) + 1;
-    countEle.textContent = count;
-    addCart(count, clickedProduct);
-  } else {
-    let currCount = Number(countEle.textContent);
-    if (currCount <= 0) return;
-    let count = currCount - 1;
-    countEle.textContent = count;
-    removeCart(count, clickedProduct);
-  }
-}
-
-function addCart(count, clickedProduct) {
-  const productDetails = clickedProduct.querySelector(".productDetails");
-  const productName = productDetails.querySelector(".productName").textContent;
-  const productPrice =
-    productDetails.querySelector(".productPrice").textContent;
-  const productId = clickedProduct.getAttribute("data-key");
-
-  cartProducts = cartProducts.filter((product) => product.id !== productId);
-
-  cartProducts.push({
-    id: productId,
-    name: productName,
-    price: productPrice,
-    count: count,
-  });
-
-  showCartProducts(cartProducts);
-  orderTotalPrice(cartProducts);
-  showCartLength(cartProducts);
-}
-
-function removeCart(count, clickedProduct) {
-  const productId = clickedProduct.getAttribute("data-key");
-
-  cartProducts = cartProducts
-    .map((product) => {
-      if (product.id === productId) {
-        product.count = count;
-      }
-      return product;
-    })
-    .filter((product) => product.count > 0);
-
-  showCartProducts(cartProducts);
-  orderTotalPrice(cartProducts);
-  showCartLength(cartProducts);
-}
-
-const noCartImg = document.querySelector(".noCartImg");
-const cartBox = document.querySelector("#cart");
-const cartListssContainer = document.querySelector(".cartListss");
-const totalOrderPrice = document.querySelector(".totalOrderPrice");
-const carbonBox = document.querySelector(".carbonBox");
-const totalPriceDiv = document.querySelector(".totalPrice");
-const confirmOrderBtn = document.querySelector(".confirmOrder");
-const confirmationBox = document.querySelector(".orderConfirmation");
-const startNewOrderBtn = document.querySelector(".startNewOrder");
-const tostMessageBox = document.querySelector(".tostMessage");
-
-confirmOrderBtn.addEventListener("click", () => {
-  confirmationBox.style.display = "flex";
-  const confirmationListContainer = document.querySelector(".confirmationList");
-  const confirmtotalOrderPrice = document.querySelector(
-    ".confirmtotalOrderPrice"
-  );
-
-  confirmationListContainer.innerHTML = "";
-  if (cartProducts.length == 0) {
-    noCartImg.style.display = "flex";
-    cartBox.style.display = "none";
-  } else {
-    cartBox.style.display = "flex";
-    noCartImg.style.display = "none";
-    cartProducts.forEach((cartproduct) => {
-      confirmationListContainer.innerHTML += `
-        <div class="cartList">
-          <div class="cartDetails">
-            <h5>${cartproduct.name}</h5>
-            <div class="details">
-              <small>${cartproduct.count}x</small>
-              <p>@${cartproduct.price}</p>
-              <p class="cartPrice">$${cartTotalPrice(
-                cartproduct.count,
-                cartproduct.price
-              )}</p>
-            </div>
-          </div>
+function renderProducts() {
+  productGrid.innerHTML = products.map((product, index) => `
+    <article class="product-card" data-index="${index}">
+      <div class="product-image">
+        <picture>
+          <source media="(max-width: 40rem)" srcset="${product.image.mobile}">
+          <source media="(max-width: 64rem)" srcset="${product.image.tablet}">
+          <img src="${product.image.desktop}" alt="${product.name}">
+        </picture>
+      </div>
+      <div class="product-actions">
+        <button class="add-button" type="button" data-action="add">
+          <img src="assets/images/icon-add-to-cart.svg" alt="">
+          <span>Add to Cart</span>
+        </button>
+        <div class="quantity-control" hidden>
+          <button class="quantity-button" type="button" data-action="decrease" aria-label="Remove one ${product.name}">
+            <img src="assets/images/icon-decrement-quantity.svg" alt="">
+          </button>
+          <span class="quantity">0</span>
+          <button class="quantity-button" type="button" data-action="increase" aria-label="Add one ${product.name}">
+            <img src="assets/images/icon-increment-quantity.svg" alt="">
+          </button>
         </div>
-      `;
-    });
-  }
+      </div>
+      <div class="product-details">
+        <p class="product-category">${product.category}</p>
+        <h2 class="product-name">${product.name}</h2>
+        <p class="product-price">${formatPrice(product.price)}</p>
+      </div>
+    </article>
+  `).join("");
+}
 
-  if (cartProducts) {
-    let orderTotal = cartProducts.reduce((total, product) => {
-      return total + cartTotalPrice(product.count, product.price);
-    }, 0);
-    confirmtotalOrderPrice.textContent = `$ ${orderTotal}`;
-  }
-});
+function getOrderTotal() {
+  return cartProducts.reduce((total, item) => {
+    return total + item.product.price * item.quantity;
+  }, 0);
+}
 
-function showCartProducts(cartProducts) {
-  cartListssContainer.innerHTML = "";
+function updateCart() {
+  const itemCount = cartProducts.reduce((total, item) => total + item.quantity, 0);
+  cartCount.textContent = itemCount;
+  cartTotal.textContent = formatPrice(getOrderTotal());
+  emptyCart.hidden = cartProducts.length > 0;
+  cartContent.hidden = cartProducts.length === 0;
 
-  if (cartProducts.length == 0) {
-    noCartImg.style.display = "flex";
-    cartBox.style.display = "none";
-  } else {
-    cartBox.style.display = "flex";
-    noCartImg.style.display = "none";
-    cartProducts.forEach((cartproduct) => {
-      cartListssContainer.innerHTML += `
-        <div class="cartList" data-id="${cartproduct.id}">
-          <div class="cartDetails">
-            <h5>${cartproduct.name}</h5>
-            <div class="details">
-              <small>${cartproduct.count}x</small>
-              <p>@${cartproduct.price}</p>
-              <p class="cartPrice">$${cartTotalPrice(
-                cartproduct.count,
-                cartproduct.price
-              )}</p>
-            </div>
-          </div>
-          <div class="closeImg">
-            <img src="assets/images/icon-remove-item.svg" alt="icon">
-          </div>
-        </div>
-      `;
-    });
-  }
-  const closeBtn = document.querySelectorAll(".closeImg");
+  document.querySelectorAll(".product-card").forEach((card) => {
+    const item = cartProducts.find((cartItem) => cartItem.productIndex === Number(card.dataset.index));
+    const quantityControl = card.querySelector(".quantity-control");
+    const addButton = card.querySelector(".add-button");
 
-  closeBtn.forEach((btn) => {
-    btn.addEventListener("click", removeProductFromTheCart);
+    quantityControl.hidden = !item;
+    addButton.hidden = Boolean(item);
+    card.querySelector(".quantity").textContent = item ? item.quantity : 0;
+    card.querySelector(".product-image").classList.toggle("selected", Boolean(item));
   });
+
+  cartItems.innerHTML = cartProducts.map((item) => `
+    <div class="cart-item" data-index="${item.productIndex}">
+      <div class="cart-item-details">
+        <h3>${item.product.name}</h3>
+        <div class="cart-item-prices">
+          <span class="item-quantity">${item.quantity}x</span>
+          <span class="unit-price">@ ${formatPrice(item.product.price)}</span>
+          <strong>${formatPrice(item.product.price * item.quantity)}</strong>
+        </div>
+      </div>
+      <button class="remove-button" type="button" data-action="remove" aria-label="Remove ${item.product.name} from cart">
+        <img src="assets/images/icon-remove-item.svg" alt="">
+      </button>
+    </div>
+  `).join("");
 }
 
-function cartTotalPrice(count, price) {
-  let total = count * Number(price.replace(/[^0-9.]/g, ""));
-  return total;
-}
+function changeQuantity(productIndex, amount) {
+  const item = cartProducts.find((cartItem) => cartItem.productIndex === productIndex);
 
-function orderTotalPrice(cartProducts) {
-  if (cartProducts) {
-    let orderTotal = cartProducts.reduce((total, product) => {
-      return total + cartTotalPrice(product.count, product.price);
-    }, 0);
-    totalOrderPrice.textContent = `$ ${orderTotal}`;
-  }
-}
-
-function showCartLength(cartProducts) {
-  const cartLengthEle = document.querySelector(".cartLength");
-  cartLengthEle.textContent = cartProducts.length;
-}
-
-function removeProductFromTheCart(e) {
-  const clickedBtn = e.target.closest(".closeImg");
-  const clickedProduct = clickedBtn.closest(".cartList");
-
-  if (!clickedProduct) return;
-
-  const productId = clickedProduct.getAttribute("data-id");
-
-  cartProducts = cartProducts.filter((product) => product.id !== productId);
-
-  const allProductList = document.querySelectorAll(".productList");
-  allProductList.forEach((product) => {
-    if (product.getAttribute("data-key") === productId) {
-      product.querySelector(".count").textContent = "0";
+  if (item) {
+    item.quantity += amount;
+    if (item.quantity === 0) {
+      cartProducts = cartProducts.filter((cartItem) => cartItem !== item);
     }
-  });
-  showCartProducts(cartProducts);
-  orderTotalPrice(cartProducts);
-  showCartLength(cartProducts);
+  } else if (amount > 0) {
+    cartProducts.push({ product: products[productIndex], productIndex, quantity: 1 });
+  }
+
+  updateCart();
 }
 
-startNewOrderBtn.addEventListener("click", () => {
-  confirmationBox.style.display = "none";
-  tostMessageBox.style.opacity = 1;
-  setTimeout(() => {
-    tostMessageBox.style.opacity = 0;
-    location.reload();
-  }, 2000);
+productGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+
+  const card = button.closest(".product-card");
+  const productIndex = Number(card.dataset.index);
+
+  if (button.dataset.action === "add" || button.dataset.action === "increase") {
+    changeQuantity(productIndex, 1);
+  } else if (button.dataset.action === "decrease") {
+    changeQuantity(productIndex, -1);
+  }
 });
 
-showCartProducts(cartProducts);
+cartItems.addEventListener("click", (event) => {
+  const removeButton = event.target.closest('button[data-action="remove"]');
+  if (!removeButton) return;
+
+  const productIndex = Number(removeButton.closest(".cart-item").dataset.index);
+  cartProducts = cartProducts.filter((item) => item.productIndex !== productIndex);
+  updateCart();
+});
+
+function showConfirmation() {
+  if (cartProducts.length === 0) return;
+
+  confirmationItems.innerHTML = cartProducts.map((item) => `
+    <div class="confirmation-item">
+      <img src="${item.product.image.thumbnail}" alt="">
+      <div class="confirmation-item-details">
+        <h3>${item.product.name}</h3>
+        <div class="cart-item-prices">
+          <span class="item-quantity">${item.quantity}x</span>
+          <span class="unit-price">@ ${formatPrice(item.product.price)}</span>
+        </div>
+      </div>
+      <strong>${formatPrice(item.product.price * item.quantity)}</strong>
+    </div>
+  `).join("");
+
+  confirmationTotal.textContent = formatPrice(getOrderTotal());
+  confirmationDialog.showModal();
+}
+
+confirmOrderButton.addEventListener("click", showConfirmation);
+
+startNewOrderButton.addEventListener("click", () => {
+  cartProducts = [];
+  updateCart();
+  confirmationDialog.close();
+});
+
+async function loadProducts() {
+  try {
+    const response = await fetch("assets/data.json");
+    if (!response.ok) {
+      throw new Error(`Product request failed with status ${response.status}`);
+    }
+
+    products = await response.json();
+    renderProducts();
+    updateCart();
+  } catch (error) {
+    console.error("Failed to load products:", error);
+    loadError.hidden = false;
+  }
+}
+
+loadProducts();
